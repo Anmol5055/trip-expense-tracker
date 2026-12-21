@@ -70,13 +70,19 @@ function saveState() {
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 }
 const RESTORE_EXPENSES = [
-  { title: "Train Ticket Mumbai to Chandigarh", category: "Transport", amount: 3600 },
   { title: "Bam Bir stay", category: "Stay", amount: 2162 },
   { title: "Mcleodganj stay", category: "Stay", amount: 1045 },
   { title: "Return train", category: "Transport", amount: 2500 },
   { title: "Barot stay", category: "Stay", amount: 633 }
 ];
 function applyRestoreExpenses() {
+  const hasTicks = state.expenses.some((item) => item.title.toLowerCase() === "ticks" && item.amount === 3600);
+  if (hasTicks) {
+    const before = state.expenses.length;
+    state.expenses = state.expenses.filter((item) =>
+      !(item.title === "Train Ticket Mumbai to Chandigarh" && item.amount === 3600 && item.note === "Restored from screenshot"));
+    if (state.expenses.length !== before) saveState();
+  }
   if (state.restoredScreenshotExpenses) return;
   const existing = new Set(state.expenses.map((item) => `${item.title}|${item.amount}`));
   RESTORE_EXPENSES.forEach((item, index) => {
