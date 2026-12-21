@@ -1,0 +1,93 @@
+:root {
+  color-scheme: light;
+  --bg: #eef6f5;
+  --surface: #ffffff;
+  --text: #12201e;
+  --muted: #64748b;
+  --accent: #0f766e;
+  --accent-dark: #115e59;
+  --accent-soft: #ccfbf1;
+  --border: #dbe7e5;
+  --danger: #dc2626;
+  --shadow: 0 18px 45px rgba(15, 118, 110, .10);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(circle at top left, #ccfbf1 0, transparent 34rem), var(--bg); color: var(--text); }
+button, input, select { font: inherit; }
+button { border: 0; border-radius: 14px; padding: .85rem 1.1rem; background: var(--accent); color: white; font-weight: 700; cursor: pointer; transition: transform .15s, background .15s; }
+button:hover { background: var(--accent-dark); transform: translateY(-1px); }
+button.secondary { background: var(--accent-soft); color: var(--accent-dark); }
+button.ghost { background: transparent; color: var(--muted); }
+button.danger { background: #fee2e2; color: var(--danger); padding: .55rem .75rem; }
+button.small { padding: .55rem .75rem; }
+input, select { width: 100%; border: 1px solid var(--border); border-radius: 14px; padding: .82rem .9rem; background: #fbfdfd; color: var(--text); outline: none; }
+input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(20, 184, 166, .16); }
+label { display: grid; gap: .45rem; font-weight: 650; font-size: .92rem; }
+.app { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0 28px; }
+.hero { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 24px; }
+.eyebrow { color: var(--accent); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: .78rem; margin: 0 0 8px; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: .95; margin: 0; letter-spacing: -.05em; }
+h2 { margin: 0 0 6px; letter-spacing: -.02em; }
+h3 { margin: 8px 0 4px; }
+.subtitle, .section-heading p, footer { color: var(--muted); }
+.subtitle { font-size: 1.05rem; max-width: 620px; }
+.currency-picker { min-width: 150px; background: rgba(255,255,255,.72); padding: 12px; border: 1px solid var(--border); border-radius: 18px; }
+.card { background: var(--surface); border: 1px solid rgba(219,231,229,.9); border-radius: 24px; padding: 22px; box-shadow: var(--shadow); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+.stat span, .stat small { color: var(--muted); }
+.stat strong { display: block; font-size: clamp(1.65rem, 4vw, 2.5rem); margin: 8px 0 4px; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.stat.primary { background: linear-gradient(135deg, #0f766e, #14b8a6); color: white; }
+.stat.primary span, .stat.primary small { color: #ccfbf1; }
+.budget-card { margin-bottom: 16px; }
+.section-heading { display: flex; justify-content: space-between; align-items: start; gap: 18px; margin-bottom: 16px; }
+.section-heading.wrap { flex-wrap: wrap; }
+.inline-form { display: flex; gap: 10px; min-width: min(360px, 100%); }
+.progress { height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #14b8a6, #f59e0b); border-radius: inherit; transition: width .3s; }
+.layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 16px; margin-bottom: 16px; }
+form { display: grid; gap: 14px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.optional { color: var(--muted); font-weight: 500; }
+.form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.hidden { display: none !important; }
+.breakdown { display: grid; gap: 14px; }
+.breakdown-row { display: grid; gap: 7px; }
+.breakdown-label { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.breakdown-label span:last-child { color: var(--muted); font-weight: 600; }
+.bar { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; }
+.tools input { width: 220px; }
+.tools select { width: 170px; }
+.expense-list { display: grid; gap: 10px; }
+.expense { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; border: 1px solid var(--border); border-radius: 18px; padding: 14px; background: #fbfdfd; }
+.expense-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 15px; background: var(--accent-soft); font-size: 1.35rem; }
+.expense-main strong { display: block; }
+.expense-main span { color: var(--muted); font-size: .9rem; }
+.expense-side { text-align: right; display: grid; gap: 8px; justify-items: end; }
+.expense-amount { font-weight: 850; font-size: 1.05rem; }
+.expense-actions { display: flex; gap: 6px; }
+.empty { text-align: center; padding: 34px 12px; color: var(--muted); }
+.empty-icon { font-size: 2.4rem; }
+footer { text-align: center; padding: 18px; font-size: .9rem; }
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 80px); background: #12201e; color: white; padding: 12px 16px; border-radius: 999px; opacity: 0; transition: .25s; pointer-events: none; box-shadow: var(--shadow); z-index: 10; }
+#toast.show { transform: translate(-50%, 0); opacity: 1; }
+@media (max-width: 820px) {
+  .hero, .section-heading { flex-direction: column; align-items: stretch; }
+  .stats, .layout { grid-template-columns: 1fr; }
+  .tools input, .tools select, .tools button { width: 100%; }
+}
+@media (max-width: 520px) {
+  .app { width: min(100% - 20px, 1120px); padding-top: 22px; }
+  .card { padding: 18px; border-radius: 20px; }
+  .two-col { grid-template-columns: 1fr; }
+  .expense { grid-template-columns: auto 1fr; }
+  .expense-side { grid-column: 2; justify-items: start; text-align: left; }
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #071210; --surface: #10201d; --text: #ecfdf5; --muted: #a7b8b4; --border: #24423d; --accent-soft: #134e4a; --shadow: none; }
+  input, select, .expense { background: #0b1917; }
+  .currency-picker { background: rgba(16,32,29,.8); }
+  .progress, .bar { background: #24423d; }
+}

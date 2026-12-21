@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Trip Expense Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">✈️ Trip money, sorted</p>
+        <h1>Expense Tracker</h1>
+        <p class="subtitle">Add an expense in seconds and see where your trip budget is going.</p>
+      </div>
+      <label class="currency-picker">
+        Currency
+        <select id="currency" aria-label="Currency">
+          <option value="INR">₹ INR</option>
+          <option value="USD">$ USD</option>
+          <option value="EUR">€ EUR</option>
+          <option value="GBP">£ GBP</option>
+          <option value="AED">AED</option>
+          <option value="SGD">S$ SGD</option>
+          <option value="THB">฿ THB</option>
+          <option value="JPY">¥ JPY</option>
+        </select>
+      </label>
+    </header>
+
+    <section class="stats" aria-label="Trip summary">
+      <article class="card stat primary">
+        <span>Total spent</span>
+        <strong id="totalSpent">₹0</strong>
+        <small id="expenseCount">No expenses yet</small>
+      </article>
+      <article class="card stat">
+        <span>Spent today</span>
+        <strong id="todaySpent">₹0</strong>
+        <small>Keep today in check</small>
+      </article>
+      <article class="card stat">
+        <span>Budget left</span>
+        <strong id="budgetLeft">Set a budget</strong>
+        <small id="budgetHint">Optional, but useful</small>
+      </article>
+    </section>
+
+    <section class="card budget-card">
+      <div class="section-heading">
+        <div>
+          <h2>Trip budget</h2>
+          <p id="budgetProgressText">Add a budget to track what is left.</p>
+        </div>
+        <form id="budgetForm" class="inline-form">
+          <input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 50000" aria-label="Trip budget" />
+          <button type="submit" class="secondary">Save</button>
+        </form>
+      </div>
+      <div class="progress" aria-hidden="true"><span id="budgetProgress"></span></div>
+    </section>
+
+    <div class="layout">
+      <section class="card">
+        <h2 id="formTitle">Add expense</h2>
+        <form id="expenseForm">
+          <input type="hidden" id="expenseId" />
+          <label>
+            What was it for?
+            <input id="title" required maxlength="80" placeholder="Lunch, cab, hotel…" autocomplete="off" />
+          </label>
+          <div class="two-col">
+            <label>
+              Amount
+              <input id="amount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </label>
+            <label>
+              Date
+              <input id="date" required type="date" />
+            </label>
+          </div>
+          <div class="two-col">
+            <label>
+              Category
+              <select id="category">
+                <option>Food</option>
+                <option>Transport</option>
+                <option>Stay</option>
+                <option>Activities</option>
+                <option>Shopping</option>
+                <option>Health</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>
+              Paid by
+              <select id="payment">
+                <option>Card</option>
+                <option>Cash</option>
+                <option>UPI</option>
+                <option>Wallet</option>
+                <option>Other</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Note <span class="optional">(optional)</span>
+            <input id="note" maxlength="120" placeholder="Place, person, or anything to remember" autocomplete="off" />
+          </label>
+          <div class="form-actions">
+            <button type="submit" id="submitButton">＋ Add expense</button>
+            <button type="button" id="cancelEdit" class="ghost hidden">Cancel edit</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <h2>Where it went</h2>
+            <p>Your spending by category.</p>
+          </div>
+        </div>
+        <div id="categoryBreakdown" class="breakdown"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="section-heading wrap">
+        <div>
+          <h2>Expenses</h2>
+          <p>Search, filter, edit, or export your trip spending.</p>
+        </div>
+        <div class="tools">
+          <input id="search" type="search" placeholder="Search expenses…" aria-label="Search expenses" />
+          <select id="filterCategory" aria-label="Filter by category">
+            <option value="All">All categories</option>
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Stay</option>
+            <option>Activities</option>
+            <option>Shopping</option>
+            <option>Health</option>
+            <option>Other</option>
+          </select>
+          <button id="exportCsv" class="secondary" type="button">Export CSV</button>
+        </div>
+      </div>
+      <div id="expenseList" class="expense-list"></div>
+      <div id="emptyState" class="empty">
+        <div class="empty-icon">🧾</div>
+        <h3>No expenses here yet</h3>
+        <p>Add your first cab, coffee, or hotel bill above.</p>
+      </div>
+    </section>
+
+    <footer>Saved automatically in this browser. Export CSV anytime for a backup.</footer>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
