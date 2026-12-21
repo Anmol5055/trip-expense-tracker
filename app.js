@@ -59,6 +59,8 @@ async function loadFromIndexedDb() {
     } else if (state.expenses.length || state.budget) {
       saveToIndexedDb();
     }
+    applyRestoreExpenses();
+    render();
   } catch (_) {}
 }
 function saveState() {
@@ -66,6 +68,28 @@ function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   saveToIndexedDb();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+}
+const RESTORE_EXPENSES = [
+  { title: "Train Ticket Mumbai to Chandigarh", category: "Transport", amount: 3600 },
+  { title: "Bam Bir stay", category: "Stay", amount: 2162 },
+  { title: "Mcleodganj stay", category: "Stay", amount: 1045 },
+  { title: "Return train", category: "Transport", amount: 2500 },
+  { title: "Barot stay", category: "Stay", amount: 633 }
+];
+function applyRestoreExpenses() {
+  if (state.restoredScreenshotExpenses) return;
+  const existing = new Set(state.expenses.map((item) => `${item.title}|${item.amount}`));
+  RESTORE_EXPENSES.forEach((item, index) => {
+    if (!existing.has(`${item.title}|${item.amount}`)) {
+      state.expenses.push({
+        id: crypto.randomUUID(), title: item.title, amount: item.amount,
+        date: "2026-12-21", category: item.category, payment: "Other",
+        note: "Restored from screenshot", createdAt: Date.now() + index
+      });
+    }
+  });
+  state.restoredScreenshotExpenses = true;
+  saveState();
 }
 function money(value) {
   return new Intl.NumberFormat(undefined, { style: "currency", currency: state.currency, maximumFractionDigits: 2 }).format(value || 0);
