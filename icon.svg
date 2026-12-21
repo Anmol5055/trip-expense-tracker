@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f766e"/>
+  <circle cx="92" cy="42" r="150" fill="#14b8a6"/>
+  <circle cx="470" cy="470" r="150" fill="#115e59"/>
+  <rect x="138" y="92" width="236" height="328" rx="36" fill="#ffffff"/>
+  <text x="256" y="285" text-anchor="middle" font-family="Arial, sans-serif" font-size="170" font-weight="700" fill="#0f766e">₹</text>
+  <rect x="176" y="318" width="160" height="18" rx="9" fill="#99f6e4"/>
+  <rect x="196" y="356" width="120" height="18" rx="9" fill="#99f6e4"/>
+</svg>

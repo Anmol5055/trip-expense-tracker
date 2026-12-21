@@ -10,7 +10,8 @@ const els = {
   formTitle: $("formTitle"), expenseId: $("expenseId"), title: $("title"), amount: $("amount"), date: $("date"),
   category: $("category"), payment: $("payment"), note: $("note"), submitButton: $("submitButton"),
   cancelEdit: $("cancelEdit"), breakdown: $("categoryBreakdown"), list: $("expenseList"), empty: $("emptyState"),
-  search: $("search"), filterCategory: $("filterCategory"), exportCsv: $("exportCsv"), toast: $("toast")
+  search: $("search"), filterCategory: $("filterCategory"), exportCsv: $("exportCsv"),
+  importCsv: $("importCsv"), importFile: $("importFile"), toast: $("toast")
 };
 
 function loadState() {
@@ -183,5 +184,69 @@ els.exportCsv.addEventListener("click", () => {
   toast("CSV exported");
 });
 
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i], next = text[i + 1];
+    if (quoted && char === '"' && next === '"') { cell += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (!quoted && char === ",") { row.push(cell); cell = ""; }
+    else if (!quoted && (char === "\n" || char === "\r")) {
+      if (char === "\r" && next === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.some((value) => value.trim())) rows.push(row);
+      row = [];
+    } else cell += char;
+  }
+  row.push(cell);
+  if (row.some((value) => value.trim())) rows.push(row);
+  return rows;
+}
+els.importCsv.addEventListener("click", () => els.importFile.click());
+els.importFile.addEventListener("change", async () => {
+  const file = els.importFile.files[0];
+  els.importFile.value = "";
+  if (!file) return;
+  try {
+    const rows = parseCsv(await file.text());
+    const header = rows.shift()?.map((value) => value.trim().toLowerCase()) || [];
+    const col = (name) => header.indexOf(name);
+    const existing = new Set(state.expenses.map((item) => `${item.date}|${item.title}|${item.amount}`));
+    let added = 0;
+    rows.forEach((row) => {
+      const expense = {
+        id: crypto.randomUUID(),
+        date: row[col("date")]?.trim(),
+        title: row[col("title")]?.trim(),
+        category: row[col("category")]?.trim() || "Other",
+        payment: row[col("payment")]?.trim() || "Other",
+        amount: Number(row[col("amount")]),
+        note: row[col("note")]?.trim() || "",
+        createdAt: Date.now() + added
+      };
+      const key = `${expense.date}|${expense.title}|${expense.amount}`;
+      if (expense.date && expense.title && expense.amount > 0 && !existing.has(key)) {
+        if (!icons[expense.category]) expense.category = "Other";
+        state.expenses.push(expense);
+        existing.add(key);
+        added++;
+      }
+    });
+    saveState();
+    render();
+    toast(added ? `Imported ${added} expense${added === 1 ? "" : "s"}` : "No new expenses found in that CSV");
+  } catch (_) {
+    toast("Could not read that CSV file");
+  }
+});
+
 resetForm();
 render();
+
+if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
+}

@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Trip Expenses" />
   <title>Trip Expense Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -146,6 +153,8 @@
             <option>Other</option>
           </select>
           <button id="exportCsv" class="secondary" type="button">Export CSV</button>
+          <button id="importCsv" class="secondary" type="button">Import CSV</button>
+          <input id="importFile" type="file" accept=".csv,text/csv" class="hidden" aria-label="Import expenses from CSV" />
         </div>
       </div>
       <div id="expenseList" class="expense-list"></div>
@@ -156,7 +165,7 @@
       </div>
     </section>
 
-    <footer>Saved automatically in this browser. Export CSV anytime for a backup.</footer>
+    <footer>Works offline after your first visit. Expenses are saved automatically on this device — export CSV anytime for a backup. On iPhone, use Share → Add to Home Screen to install it.</footer>
   </main>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>

@@ -12,6 +12,14 @@ A modern, easy-to-use expense tracker for trips. It runs entirely in the browser
 - Automatic saving in the browser with `localStorage`
 - Export expenses to CSV for backup or spreadsheet use
 - Responsive design for phones and desktops, including dark mode
+- Installable as a Progressive Web App (PWA) and works offline after the first visit
+
+## Install on your phone
+
+- **iPhone:** Open the live site in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** Open the live site in Chrome and choose **Install app** or **Add to Home screen** when prompted.
+
+After the first online visit, the app shell is cached so the tracker opens and works offline. Your expenses remain saved on that device.
 
 ## Run locally
 
