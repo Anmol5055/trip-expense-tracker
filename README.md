@@ -9,7 +9,7 @@ A modern, easy-to-use expense tracker for trips. It runs entirely in the browser
 - Category breakdown for food, transport, stay, activities, shopping, health, and more
 - Search and filter expenses
 - Multiple currencies, with INR selected by default
-- Automatic saving in the browser with `localStorage`
+- Automatic on-device saving with IndexedDB (mirrored to `localStorage`) — no CSV transfer needed for everyday use
 - Export expenses to CSV for backup or spreadsheet use
 - Responsive design for phones and desktops, including dark mode
 - Installable as a Progressive Web App (PWA) and works offline after the first visit

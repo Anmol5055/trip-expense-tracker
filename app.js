@@ -1,7 +1,7 @@
 const STORAGE_KEY = "trip-expense-tracker-v1";
 const icons = { Food: "🍽️", Transport: "🚕", Stay: "🏨", Activities: "🎟️", Shopping: "🛍️", Health: "💊", Other: "🧾" };
 
-const state = loadState();
+let state = loadState();
 const $ = (id) => document.getElementById(id);
 const els = {
   currency: $("currency"), totalSpent: $("totalSpent"), todaySpent: $("todaySpent"), budgetLeft: $("budgetLeft"),
@@ -21,7 +21,52 @@ function loadState() {
   } catch (_) {}
   return { currency: "INR", budget: 0, expenses: [] };
 }
-function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB unavailable"));
+    const request = indexedDB.open("trip-expense-tracker", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("data");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function saveToIndexedDb() {
+  try {
+    const db = await openDatabase();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("data", "readwrite");
+      tx.objectStore("data").put(state, "state");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (_) {}
+}
+async function loadFromIndexedDb() {
+  try {
+    const db = await openDatabase();
+    const saved = await new Promise((resolve, reject) => {
+      const request = db.transaction("data", "readonly").objectStore("data").get("state");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    if (saved && Array.isArray(saved.expenses) &&
+        ((saved.updatedAt || 0) > (state.updatedAt || 0) || saved.expenses.length > state.expenses.length)) {
+      state = { currency: "INR", budget: 0, ...saved };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    } else if (state.expenses.length || state.budget) {
+      saveToIndexedDb();
+    }
+  } catch (_) {}
+}
+function saveState() {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  saveToIndexedDb();
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+}
 function money(value) {
   return new Intl.NumberFormat(undefined, { style: "currency", currency: state.currency, maximumFractionDigits: 2 }).format(value || 0);
 }
@@ -243,6 +288,7 @@ els.importFile.addEventListener("change", async () => {
 
 resetForm();
 render();
+loadFromIndexedDb();
 
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 if ("serviceWorker" in navigator) {
