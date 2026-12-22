@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3b36" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Trip Expenses" />
   <title>Trip Expense Tracker</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -16,157 +16,160 @@
 </head>
 <body>
   <main class="app">
-    <header class="hero">
-      <div>
+    <section class="page active" data-page="home">
+      <header class="hero">
         <p class="eyebrow">✈️ Trip money, sorted</p>
-        <h1>Expense Tracker</h1>
-        <p class="subtitle">Add an expense in seconds and see where your trip budget is going.</p>
-      </div>
-      <label class="currency-picker">
-        Currency
-        <select id="currency" aria-label="Currency">
-          <option value="INR">₹ INR</option>
-          <option value="USD">$ USD</option>
-          <option value="EUR">€ EUR</option>
-          <option value="GBP">£ GBP</option>
-          <option value="AED">AED</option>
-          <option value="SGD">S$ SGD</option>
-          <option value="THB">฿ THB</option>
-          <option value="JPY">¥ JPY</option>
-        </select>
-      </label>
-    </header>
+        <span class="hero-label">My true spend</span>
+        <strong id="totalSpent" class="hero-amount">₹0</strong>
+        <p id="expenseCount" class="hero-sub">No expenses yet</p>
+        <div class="hero-recovery">
+          <div><span>Still to recover</span><strong id="pendingRecovery">₹0</strong></div>
+          <button type="button" class="hero-button" data-go="recover">Recover →</button>
+        </div>
+      </header>
 
-    <section class="stats" aria-label="Trip summary">
-      <article class="card stat primary">
-        <span>Total spent</span>
-        <strong id="totalSpent">₹0</strong>
-        <small id="expenseCount">No expenses yet</small>
-      </article>
-      <article class="card stat">
-        <span>Spent today</span>
-        <strong id="todaySpent">₹0</strong>
-        <small>Keep today in check</small>
-      </article>
-      <article class="card stat">
-        <span>Budget left</span>
-        <strong id="budgetLeft">Set a budget</strong>
-        <small id="budgetHint">Optional, but useful</small>
-      </article>
+      <div class="quick-actions">
+        <button type="button" class="quick primary" id="quickGroup">🍽️<span>Group dinner</span><small>Paid on my card</small></button>
+        <button type="button" class="quick" id="quickPersonal">🧾<span>Personal</span><small>Just my expense</small></button>
+      </div>
+
+      <section class="stats" aria-label="Trip summary">
+        <article class="card stat"><span>💳 Paid for group</span><strong id="groupPaid">₹0</strong><small>On card / upfront</small></article>
+        <article class="card stat"><span>↩️ Recovered</span><strong id="groupRecovered">₹0</strong><small>Back from group</small></article>
+        <article class="card stat"><span>📅 My spend today</span><strong id="todaySpent">₹0</strong><small>Your share only</small></article>
+        <article class="card stat"><span>🎯 Budget left</span><strong id="budgetLeft">Set budget</strong><small id="budgetHint">Optional</small></article>
+      </section>
+
+      <section class="card">
+        <div class="section-heading"><div><h2>Recent</h2><p>Latest entries</p></div><button type="button" class="text-button" data-go="activity">See all</button></div>
+        <div id="recentList" class="expense-list"></div>
+        <div id="recentEmpty" class="empty compact"><p>No expenses yet. Tap Group dinner or Personal to start.</p></div>
+      </section>
     </section>
 
-    <section class="card budget-card">
-      <div class="section-heading">
-        <div>
-          <h2>Trip budget</h2>
-          <p id="budgetProgressText">Add a budget to track what is left.</p>
+    <section class="page" data-page="add">
+      <header class="page-head"><p class="eyebrow dark">Quick add</p><h1 id="formTitle">Add expense</h1><p>Amount first. Everything else is pre-filled.</p></header>
+      <section class="card form-card">
+        <div class="segmented" role="tablist" aria-label="Expense type">
+          <button type="button" id="kindGroup" class="segment active">👥 Group · my card</button>
+          <button type="button" id="kindPersonal" class="segment">🧍 Personal</button>
         </div>
+        <div class="presets" id="presets">
+          <button type="button" data-preset="Dinner|Food">🍽️ Dinner</button>
+          <button type="button" data-preset="Lunch|Food">🥗 Lunch</button>
+          <button type="button" data-preset="Cab|Transport">🚕 Cab</button>
+          <button type="button" data-preset="Stay|Stay">🏨 Stay</button>
+          <button type="button" data-preset="Drinks|Food">🥤 Drinks</button>
+        </div>
+        <form id="expenseForm">
+          <input type="hidden" id="expenseId" />
+          <label class="amount-label"><span id="amountLabel">Total bill paid</span>
+            <input id="amount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0" />
+          </label>
+          <label>What was it?
+            <input id="title" required maxlength="80" value="Dinner" autocomplete="off" />
+          </label>
+          <div id="groupFields" class="group-fields">
+            <div class="people-row">
+              <div><strong>Split between</strong><small>Including you</small></div>
+              <div class="stepper">
+                <button type="button" id="peopleMinus" aria-label="Fewer people">−</button>
+                <output id="peopleCount">4</output>
+                <button type="button" id="peoplePlus" aria-label="More people">＋</button>
+              </div>
+            </div>
+            <div class="split-preview" id="splitPreview">Enter the bill to see your share and what to recover.</div>
+            <label>Already recovered <span class="optional">(optional)</span>
+              <input id="recoveredInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" />
+            </label>
+          </div>
+          <div class="two-col">
+            <label>Category
+              <select id="category"><option>Food</option><option>Transport</option><option>Stay</option><option>Activities</option><option>Shopping</option><option>Health</option><option>Other</option></select>
+            </label>
+            <label>Paid by
+              <select id="payment"><option>Card</option><option>UPI</option><option>Cash</option><option>Wallet</option><option>Other</option></select>
+            </label>
+          </div>
+          <details class="more-fields">
+            <summary>Date &amp; note</summary>
+            <div class="two-col">
+              <label>Date<input id="date" required type="date" /></label>
+              <label>Note<input id="note" maxlength="120" placeholder="Optional" autocomplete="off" /></label>
+            </div>
+          </details>
+          <button type="submit" id="submitButton" class="submit">＋ Add group payment</button>
+          <button type="button" id="cancelEdit" class="ghost hidden">Cancel edit</button>
+        </form>
+      </section>
+    </section>
+
+    <section class="page" data-page="recover">
+      <header class="page-head"><p class="eyebrow dark">Group money</p><h1>Recover</h1><p>What you paid upfront, what came back, and what's pending.</p></header>
+      <section class="recovery-summary">
+        <article><span>Paid for group</span><strong id="recoverPaid">₹0</strong></article>
+        <article><span>Recovered</span><strong id="recoverGot">₹0</strong></article>
+        <article class="pending"><span>Still pending</span><strong id="recoverPending">₹0</strong></article>
+      </section>
+      <div id="groupList" class="group-list"></div>
+      <div id="groupEmpty" class="card empty"><div class="empty-icon">👥</div><h3>No group payments yet</h3><p>Add a group dinner and recovery tracking starts automatically.</p><button type="button" class="secondary" data-go="add">Add group payment</button></div>
+    </section>
+
+    <section class="page" data-page="activity">
+      <header class="page-head"><p class="eyebrow dark">All entries</p><h1>Activity</h1><p>Your share is what counts toward your spend.</p></header>
+      <section class="card">
+        <h2>Where it went</h2>
+        <div id="categoryBreakdown" class="breakdown"></div>
+      </section>
+      <section class="card">
+        <div class="tools">
+          <input id="search" type="search" placeholder="Search…" aria-label="Search expenses" />
+          <select id="filterCategory" aria-label="Filter by category">
+            <option value="All">All</option><option>Food</option><option>Transport</option><option>Stay</option><option>Activities</option><option>Shopping</option><option>Health</option><option>Other</option>
+          </select>
+        </div>
+        <div id="expenseList" class="expense-list"></div>
+        <div id="emptyState" class="empty compact"><p>No expenses match.</p></div>
+      </section>
+    </section>
+
+    <section class="page" data-page="more">
+      <header class="page-head"><p class="eyebrow dark">Settings</p><h1>More</h1><p>Budget, currency and backup.</p></header>
+      <section class="card">
+        <h2>Trip budget</h2>
+        <p id="budgetProgressText" class="muted">Add a budget to track what is left.</p>
         <form id="budgetForm" class="inline-form">
           <input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 50000" aria-label="Trip budget" />
           <button type="submit" class="secondary">Save</button>
         </form>
-      </div>
-      <div class="progress" aria-hidden="true"><span id="budgetProgress"></span></div>
-    </section>
-
-    <div class="layout">
-      <section class="card">
-        <h2 id="formTitle">Add expense</h2>
-        <form id="expenseForm">
-          <input type="hidden" id="expenseId" />
-          <label>
-            What was it for?
-            <input id="title" required maxlength="80" placeholder="Lunch, cab, hotel…" autocomplete="off" />
-          </label>
-          <div class="two-col">
-            <label>
-              Amount
-              <input id="amount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" />
-            </label>
-            <label>
-              Date
-              <input id="date" required type="date" />
-            </label>
-          </div>
-          <div class="two-col">
-            <label>
-              Category
-              <select id="category">
-                <option>Food</option>
-                <option>Transport</option>
-                <option>Stay</option>
-                <option>Activities</option>
-                <option>Shopping</option>
-                <option>Health</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <label>
-              Paid by
-              <select id="payment">
-                <option>Card</option>
-                <option>Cash</option>
-                <option>UPI</option>
-                <option>Wallet</option>
-                <option>Other</option>
-              </select>
-            </label>
-          </div>
-          <label>
-            Note <span class="optional">(optional)</span>
-            <input id="note" maxlength="120" placeholder="Place, person, or anything to remember" autocomplete="off" />
-          </label>
-          <div class="form-actions">
-            <button type="submit" id="submitButton">＋ Add expense</button>
-            <button type="button" id="cancelEdit" class="ghost hidden">Cancel edit</button>
-          </div>
-        </form>
+        <div class="progress" aria-hidden="true"><span id="budgetProgress"></span></div>
       </section>
-
       <section class="card">
-        <div class="section-heading">
-          <div>
-            <h2>Where it went</h2>
-            <p>Your spending by category.</p>
-          </div>
-        </div>
-        <div id="categoryBreakdown" class="breakdown"></div>
+        <h2>Currency</h2>
+        <select id="currency" aria-label="Currency" class="full-select">
+          <option value="INR">₹ INR</option><option value="USD">$ USD</option><option value="EUR">€ EUR</option><option value="GBP">£ GBP</option><option value="AED">AED</option><option value="SGD">S$ SGD</option><option value="THB">฿ THB</option><option value="JPY">¥ JPY</option>
+        </select>
       </section>
-    </div>
-
-    <section class="card">
-      <div class="section-heading wrap">
-        <div>
-          <h2>Expenses</h2>
-          <p>Search, filter, edit, or export your trip spending.</p>
-        </div>
-        <div class="tools">
-          <input id="search" type="search" placeholder="Search expenses…" aria-label="Search expenses" />
-          <select id="filterCategory" aria-label="Filter by category">
-            <option value="All">All categories</option>
-            <option>Food</option>
-            <option>Transport</option>
-            <option>Stay</option>
-            <option>Activities</option>
-            <option>Shopping</option>
-            <option>Health</option>
-            <option>Other</option>
-          </select>
+      <section class="card">
+        <h2>Backup</h2>
+        <p class="muted">Data saves automatically on this device. CSV is only an optional backup.</p>
+        <div class="backup-actions">
           <button id="exportCsv" class="secondary" type="button">Export CSV</button>
           <button id="importCsv" class="secondary" type="button">Import CSV</button>
           <input id="importFile" type="file" accept=".csv,text/csv" class="hidden" aria-label="Import expenses from CSV" />
         </div>
-      </div>
-      <div id="expenseList" class="expense-list"></div>
-      <div id="emptyState" class="empty">
-        <div class="empty-icon">🧾</div>
-        <h3>No expenses here yet</h3>
-        <p>Add your first cab, coffee, or hotel bill above.</p>
-      </div>
+      </section>
+      <p class="footer-note">Works offline. Always log inside this installed app so your data stays in one place.</p>
     </section>
-
-    <footer>Works offline after your first visit. Expenses are stored automatically on this device — no CSV transfer needed. CSV export/import is only an optional backup. On iPhone, use Share → Add to Home Screen to install it, then always log inside that app.</footer>
   </main>
+
+  <nav class="bottom-nav" aria-label="App pages">
+    <button type="button" class="nav-item active" data-nav="home"><span>⌂</span>Home</button>
+    <button type="button" class="nav-item" data-nav="add"><span>＋</span>Add</button>
+    <button type="button" class="nav-item" data-nav="recover"><span>↩</span>Recover</button>
+    <button type="button" class="nav-item" data-nav="activity"><span>☰</span>Activity</button>
+    <button type="button" class="nav-item" data-nav="more"><span>•••</span>More</button>
+  </nav>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
