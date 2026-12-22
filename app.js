@@ -1,10 +1,11 @@
-const APP_VERSION = "2.0-group-recovery";
+const APP_VERSION = "2.1-people-recovery";
 const STORAGE_KEY = "trip-expense-tracker-v1";
 const icons = { Food: "🍽️", Transport: "🚕", Stay: "🏨", Activities: "🎟️", Shopping: "🛍️", Health: "💊", Other: "🧾" };
 
 let state = loadState();
 let currentKind = "group";
 let people = Math.max(2, Number(state.lastPeople) || 4);
+let selectedPeople = new Set(state.people || []);
 const $ = (id) => document.getElementById(id);
 const els = {
   currency: $("currency"), totalSpent: $("totalSpent"), todaySpent: $("todaySpent"), budgetLeft: $("budgetLeft"),
@@ -19,7 +20,9 @@ const els = {
   recoverPaid: $("recoverPaid"), recoverGot: $("recoverGot"), recoverPending: $("recoverPending"),
   groupList: $("groupList"), groupEmpty: $("groupEmpty"), groupFields: $("groupFields"),
   peopleCount: $("peopleCount"), splitPreview: $("splitPreview"), recoveredInput: $("recoveredInput"),
-  amountLabel: $("amountLabel"), kindGroup: $("kindGroup"), kindPersonal: $("kindPersonal")
+  amountLabel: $("amountLabel"), kindGroup: $("kindGroup"), kindPersonal: $("kindPersonal"),
+  peopleChips: $("peopleChips"), newPerson: $("newPerson"), addPerson: $("addPerson"),
+  peopleList: $("peopleList"), peopleEmpty: $("peopleEmpty")
 };
 
 function normalizeExpense(item) {
@@ -30,16 +33,26 @@ function normalizeExpense(item) {
     ? Math.min(amount, Math.max(0, Number(item.myShare ?? amount / peopleCount) || 0))
     : amount;
   const recoverable = kind === "group" ? Math.max(0, amount - myShare) : 0;
+  const participants = kind === "group" && Array.isArray(item.participants)
+    ? item.participants.filter((person) => person?.name).map((person) => ({
+        name: String(person.name).trim(),
+        share: round2(Math.max(0, Number(person.share) || 0)),
+        recovered: round2(Math.min(Math.max(0, Number(person.share) || 0), Math.max(0, Number(person.recovered) || 0)))
+      }))
+    : [];
+  const participantRecovered = participants.reduce((sum, person) => sum + person.recovered, 0);
   return {
     ...item, id: item.id || crypto.randomUUID(), amount, kind, people: peopleCount,
-    myShare: round2(myShare), recovered: Math.min(recoverable, Math.max(0, Number(item.recovered) || 0)),
+    myShare: round2(myShare), participants,
+    recovered: participants.length ? Math.min(recoverable, participantRecovered)
+      : Math.min(recoverable, Math.max(0, Number(item.recovered) || 0)),
     category: icons[item.category] ? item.category : "Other", payment: item.payment || "Other",
     note: item.note || "", createdAt: item.createdAt || Date.now(), schemaVersion: 2
   };
 }
 function normalizeState(saved) {
   return {
-    currency: "INR", budget: 0, lastPeople: 4, ...saved,
+    currency: "INR", budget: 0, lastPeople: 4, people: [], ...saved,
     expenses: Array.isArray(saved?.expenses) ? saved.expenses.map(normalizeExpense) : [],
     schemaVersion: 2
   };
@@ -85,12 +98,13 @@ async function loadFromIndexedDb() {
         ((saved.updatedAt || 0) > (state.updatedAt || 0) || saved.expenses.length > state.expenses.length)) {
       state = normalizeState(saved);
       people = Math.max(2, Number(state.lastPeople) || people);
+      selectedPeople = new Set(state.people || []);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } else if (state.expenses.length || state.budget) {
       saveToIndexedDb();
     }
     applyRestoreExpenses();
-    syncPeople(); render();
+    syncPeople(); renderPeopleChips(); render();
   } catch (_) {
     applyRestoreExpenses(); render();
   }
@@ -161,6 +175,26 @@ function totals() {
     pending: group.reduce((sum, item) => sum + pendingOf(item), 0)
   };
 }
+function effectivePeople() { return selectedPeople.size ? selectedPeople.size + 1 : people; }
+function renderPeopleChips() {
+  const names = state.people || [];
+  els.peopleChips.innerHTML = names.length
+    ? names.map((name) => `<button type="button" class="person-chip ${selectedPeople.has(name) ? "selected" : ""}" data-person="${escapeHtml(name)}">${selectedPeople.has(name) ? "✓ " : ""}${escapeHtml(name)}</button>`).join("")
+    : `<span class="muted">No names yet — add your group below.</span>`;
+}
+function addNamesFromInput() {
+  const names = els.newPerson.value.split(",").map((name) => name.trim()).filter(Boolean);
+  if (!names.length) return;
+  state.people = state.people || [];
+  names.forEach((name) => {
+    if (!state.people.some((existing) => existing.toLowerCase() === name.toLowerCase())) state.people.push(name);
+    const saved = state.people.find((existing) => existing.toLowerCase() === name.toLowerCase());
+    selectedPeople.add(saved);
+  });
+  els.newPerson.value = "";
+  saveState(); renderPeopleChips(); updateSplitPreview();
+  toast("Names saved for every dinner");
+}
 function showPage(page) {
   document.querySelectorAll(".page").forEach((el) => el.classList.toggle("active", el.dataset.page === page));
   document.querySelectorAll(".nav-item").forEach((el) => el.classList.toggle("active", el.dataset.nav === page));
@@ -183,17 +217,21 @@ function updateSplitPreview() {
     els.splitPreview.textContent = "Enter the bill to see your share and what to recover.";
     return;
   }
-  const share = round2(amount / people);
+  const splitCount = effectivePeople();
+  const share = round2(amount / splitCount);
   const recover = round2(amount - share);
   const already = Math.min(recover, Math.max(0, Number(els.recoveredInput.value) || 0));
-  els.splitPreview.innerHTML = `Your share <strong>${money(share)}</strong> · To recover <strong>${money(recover)}</strong>` +
-    (already ? ` · Still pending <strong>${money(recover - already)}</strong>` : "");
+  els.splitPreview.innerHTML = `Split ${splitCount} ways · Your share <strong>${money(share)}</strong> · To recover <strong>${money(recover)}</strong>` +
+    (selectedPeople.size ? `<br>${[...selectedPeople].map((name) => `${escapeHtml(name)} owes <strong>${money(share)}</strong>`).join(" · ")}` : "") +
+    (already ? `<br>Still pending <strong>${money(recover - already)}</strong>` : "");
 }
 function resetForm(kind = currentKind) {
   els.form.reset(); els.expenseId.value = ""; els.date.value = todayKey();
   els.title.value = kind === "group" ? "Dinner" : "";
   els.category.value = "Food"; els.payment.value = "Card"; els.recoveredInput.value = "";
   els.formTitle.textContent = "Add expense"; els.cancelEdit.classList.add("hidden");
+  selectedPeople = new Set(state.people || []);
+  renderPeopleChips();
   setKind(kind);
 }
 function expenseCard(item, actions = true) {
@@ -259,6 +297,27 @@ function render() {
   els.empty.classList.toggle("hidden", visible.length > 0);
   els.list.innerHTML = visible.map((item) => expenseCard(item)).join("");
 
+  const byPerson = {};
+  state.expenses.filter((item) => item.kind === "group").forEach((item) => {
+    (item.participants || []).forEach((person) => {
+      byPerson[person.name] = byPerson[person.name] || { owed: 0, recovered: 0 };
+      byPerson[person.name].owed += person.share;
+      byPerson[person.name].recovered += person.recovered;
+    });
+  });
+  const personRows = Object.entries(byPerson)
+    .map(([name, value]) => ({ name, ...value, pending: round2(value.owed - value.recovered) }))
+    .sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name));
+  els.peopleEmpty.classList.toggle("hidden", personRows.length > 0);
+  els.peopleList.innerHTML = personRows.map((person) => `
+    <article class="person-row">
+      <div class="avatar">${escapeHtml(person.name.slice(0, 1).toUpperCase())}</div>
+      <div class="person-main"><strong>${escapeHtml(person.name)}</strong>
+      <span>Owed ${money(person.owed)} · paid back ${money(person.recovered)}</span></div>
+      <div class="person-pending ${person.pending ? "" : "done"}"><span>${person.pending ? "Still owes" : "Settled"}</span><strong>${money(person.pending)}</strong>
+      ${person.pending ? `<div class="person-actions"><button type="button" class="all" data-person-all="${escapeHtml(person.name)}">✓ Paid all</button><button type="button" data-person-custom="${escapeHtml(person.name)}">Custom</button></div>` : ""}</div>
+    </article>`).join("");
+
   const groups = sorted.filter((item) => item.kind === "group")
     .sort((a, b) => pendingOf(b) - pendingOf(a) || b.createdAt - a.createdAt);
   els.groupEmpty.classList.toggle("hidden", groups.length > 0);
@@ -273,6 +332,10 @@ function render() {
       </div>
       <div class="recovery-bar"><span style="width:${percent}%"></span></div>
       <div class="group-meta">Paid <strong>${money(item.amount)}</strong> · Your share <strong>${money(item.myShare)}</strong><br>Recovered <strong>${money(item.recovered)}</strong> of ${money(recoverable)}</div>
+      ${(item.participants || []).length ? `<div class="participant-chips">${item.participants.map((person) => {
+        const left = round2(person.share - person.recovered);
+        return `<button type="button" class="participant-chip ${left ? "" : "paid"}" data-toggle-person="${item.id}" data-name="${escapeHtml(person.name)}">${left ? `${escapeHtml(person.name)} · ${money(left)}` : `✓ ${escapeHtml(person.name)} paid`}</button>`;
+      }).join("")}</div><p class="muted" style="margin:8px 0 0">Tap a name when they pay you back.</p>` : ""}
       ${pending ? `<div class="recovery-actions">
         <button type="button" class="all" data-recover-all="${item.id}">✓ All recovered</button>
         <button type="button" data-recover-add="${item.id}" data-amount="100">+100</button>
@@ -314,11 +377,23 @@ els.form.addEventListener("submit", (event) => {
   const title = els.title.value.trim();
   if (!title || !(amount > 0) || !els.date.value) return;
   const existing = state.expenses.find((item) => item.id === els.expenseId.value);
+  const splitCount = currentKind === "group" ? effectivePeople() : 1;
+  const share = currentKind === "group" ? round2(amount / splitCount) : amount;
+  let alreadyRecovered = currentKind === "group" ? Math.max(0, Number(els.recoveredInput.value) || 0) : 0;
+  const participants = currentKind === "group" ? [...selectedPeople].map((name) => {
+    const previous = existing?.participants?.find((person) => person.name === name);
+    let recovered = previous ? Math.min(share, previous.recovered) : 0;
+    if (!existing && alreadyRecovered > 0) {
+      recovered = Math.min(share, alreadyRecovered);
+      alreadyRecovered = round2(alreadyRecovered - recovered);
+    }
+    return { name, share, recovered: round2(recovered) };
+  }) : [];
   const expense = normalizeExpense({
     id: els.expenseId.value || crypto.randomUUID(), title, amount, date: els.date.value,
     category: els.category.value, payment: els.payment.value, note: els.note.value.trim(),
-    createdAt: existing?.createdAt || Date.now(), kind: currentKind, people,
-    myShare: currentKind === "group" ? round2(amount / people) : amount,
+    createdAt: existing?.createdAt || Date.now(), kind: currentKind, people: splitCount, participants,
+    myShare: share,
     recovered: currentKind === "group" ? Number(els.recoveredInput.value) || 0 : 0
   });
   const index = state.expenses.findIndex((item) => item.id === expense.id);
@@ -333,7 +408,9 @@ els.list.addEventListener("click", (event) => {
   if (editId) {
     const item = state.expenses.find((expense) => expense.id === editId);
     if (!item) return;
-    people = item.people || people; syncPeople();
+    people = item.people || people;
+    selectedPeople = new Set((item.participants || []).map((person) => person.name));
+    syncPeople(); renderPeopleChips();
     els.expenseId.value = item.id; els.title.value = item.title; els.amount.value = item.amount;
     els.date.value = item.date; els.category.value = item.category; els.payment.value = item.payment;
     els.note.value = item.note || ""; els.recoveredInput.value = item.recovered || "";
@@ -346,6 +423,18 @@ els.list.addEventListener("click", (event) => {
   }
 });
 els.groupList.addEventListener("click", (event) => {
+  const toggleId = event.target.dataset.togglePerson;
+  if (toggleId) {
+    const item = state.expenses.find((expense) => expense.id === toggleId);
+    const person = item?.participants?.find((entry) => entry.name === event.target.dataset.name);
+    if (item && person) {
+      person.recovered = person.recovered >= person.share ? 0 : person.share;
+      item.recovered = round2(item.participants.reduce((sum, entry) => sum + entry.recovered, 0));
+      saveState(); render();
+      toast(person.recovered ? `${person.name} marked paid ✓` : `${person.name} marked pending`);
+    }
+    return;
+  }
   const allId = event.target.dataset.recoverAll;
   const addId = event.target.dataset.recoverAdd;
   const customId = event.target.dataset.recoverCustom;
@@ -357,6 +446,41 @@ els.groupList.addEventListener("click", (event) => {
   } else if (customId) {
     const value = window.prompt("How much did you recover?");
     if (value !== null) addRecovery(customId, Number(value));
+  }
+});
+els.peopleChips.addEventListener("click", (event) => {
+  const name = event.target.dataset.person;
+  if (!name) return;
+  if (selectedPeople.has(name)) selectedPeople.delete(name); else selectedPeople.add(name);
+  renderPeopleChips(); updateSplitPreview();
+});
+els.addPerson.addEventListener("click", addNamesFromInput);
+els.newPerson.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") { event.preventDefault(); addNamesFromInput(); }
+});
+function recoverFromPerson(name, amount) {
+  let remaining = amount;
+  [...state.expenses].filter((item) => item.kind === "group")
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .forEach((item) => {
+      const person = (item.participants || []).find((entry) => entry.name === name);
+      if (!person || remaining <= 0) return;
+      const pending = round2(person.share - person.recovered);
+      const paid = Math.min(pending, remaining);
+      person.recovered = round2(person.recovered + paid);
+      remaining = round2(remaining - paid);
+      item.recovered = round2(item.participants.reduce((sum, entry) => sum + entry.recovered, 0));
+    });
+  saveState(); render();
+  toast(`${name} updated`);
+}
+els.peopleList.addEventListener("click", (event) => {
+  const allName = event.target.dataset.personAll;
+  const customName = event.target.dataset.personCustom;
+  if (allName) recoverFromPerson(allName, Number.MAX_SAFE_INTEGER);
+  if (customName) {
+    const value = window.prompt(`How much did ${customName} pay you back?`);
+    if (value !== null && Number(value) > 0) recoverFromPerson(customName, Number(value));
   }
 });
 els.budgetForm.addEventListener("submit", (event) => {
@@ -427,6 +551,7 @@ els.importFile.addEventListener("change", async () => {
 
 resetForm("group");
 syncPeople();
+renderPeopleChips();
 render();
 loadFromIndexedDb();
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});

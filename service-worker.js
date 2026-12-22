@@ -1,4 +1,4 @@
-const CACHE_NAME = "trip-expense-tracker-v6";
+const CACHE_NAME = "trip-expense-tracker-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
