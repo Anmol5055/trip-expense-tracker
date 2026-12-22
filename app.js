@@ -1,4 +1,4 @@
-const APP_VERSION = "2.1-people-recovery";
+const APP_VERSION = "2.2-amount-visibility";
 const STORAGE_KEY = "trip-expense-tracker-v1";
 const icons = { Food: "🍽️", Transport: "🚕", Stay: "🏨", Activities: "🎟️", Shopping: "🛍️", Health: "💊", Other: "🧾" };
 
