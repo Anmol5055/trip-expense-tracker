@@ -41,6 +41,16 @@
       </section>
 
       <section class="card">
+        <div class="section-heading"><div><h2>Cash · UPI · Card</h2><p>Total paid out by method · tap to see entries</p></div></div>
+        <div class="payment-grid">
+          <button type="button" class="payment-card cash" data-payment-filter="Cash"><span>💵 Cash</span><strong id="payCash">₹0</strong><small id="payCashMeta">0 entries</small></button>
+          <button type="button" class="payment-card upi" data-payment-filter="UPI"><span>📱 UPI</span><strong id="payUpi">₹0</strong><small id="payUpiMeta">0 entries</small></button>
+          <button type="button" class="payment-card card-pay" data-payment-filter="Card"><span>💳 Card</span><strong id="payCard">₹0</strong><small id="payCardMeta">0 entries</small></button>
+        </div>
+        <p class="muted payment-note" id="paymentOther"></p>
+      </section>
+
+      <section class="card">
         <div class="section-heading"><div><h2>Recent</h2><p>Latest entries</p></div><button type="button" class="text-button" data-go="activity">See all</button></div>
         <div id="recentList" class="expense-list"></div>
         <div id="recentEmpty" class="empty compact"><p>No expenses yet. Tap Group dinner or Personal to start.</p></div>
@@ -137,10 +147,18 @@
         <div id="categoryBreakdown" class="breakdown"></div>
       </section>
       <section class="card">
+        <h2>Cash · UPI · Card</h2>
+        <p class="muted">Total paid out by method, including group bills paid upfront.</p>
+        <div id="paymentBreakdown" class="breakdown"></div>
+      </section>
+      <section class="card">
         <div class="tools">
           <input id="search" type="search" placeholder="Search…" aria-label="Search expenses" />
           <select id="filterCategory" aria-label="Filter by category">
-            <option value="All">All</option><option>Food</option><option>Transport</option><option>Stay</option><option>Activities</option><option>Shopping</option><option>Health</option><option>Other</option>
+            <option value="All">All categories</option><option>Food</option><option>Transport</option><option>Stay</option><option>Activities</option><option>Shopping</option><option>Health</option><option>Other</option>
+          </select>
+          <select id="filterPayment" aria-label="Filter by payment method">
+            <option value="All">All methods</option><option>Cash</option><option>UPI</option><option>Card</option><option>Wallet</option><option>Other</option>
           </select>
         </div>
         <div id="expenseList" class="expense-list"></div>

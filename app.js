@@ -1,4 +1,4 @@
-const APP_VERSION = "2.2-amount-visibility";
+const APP_VERSION = "2.3-payment-methods";
 const STORAGE_KEY = "trip-expense-tracker-v1";
 const icons = { Food: "🍽️", Transport: "🚕", Stay: "🏨", Activities: "🎟️", Shopping: "🛍️", Health: "💊", Other: "🧾" };
 
@@ -22,7 +22,10 @@ const els = {
   peopleCount: $("peopleCount"), splitPreview: $("splitPreview"), recoveredInput: $("recoveredInput"),
   amountLabel: $("amountLabel"), kindGroup: $("kindGroup"), kindPersonal: $("kindPersonal"),
   peopleChips: $("peopleChips"), newPerson: $("newPerson"), addPerson: $("addPerson"),
-  peopleList: $("peopleList"), peopleEmpty: $("peopleEmpty")
+  peopleList: $("peopleList"), peopleEmpty: $("peopleEmpty"), filterPayment: $("filterPayment"),
+  paymentBreakdown: $("paymentBreakdown"), paymentOther: $("paymentOther"),
+  payCash: $("payCash"), payUpi: $("payUpi"), payCard: $("payCard"),
+  payCashMeta: $("payCashMeta"), payUpiMeta: $("payUpiMeta"), payCardMeta: $("payCardMeta")
 };
 
 function normalizeExpense(item) {
@@ -175,6 +178,18 @@ function totals() {
     pending: group.reduce((sum, item) => sum + pendingOf(item), 0)
   };
 }
+const paymentIcons = { Cash: "💵", UPI: "📱", Card: "💳", Wallet: "👛", Other: "🧾" };
+function paymentTotals() {
+  const methods = ["Cash", "UPI", "Card", "Wallet", "Other"];
+  const result = Object.fromEntries(methods.map((m) => [m, { paid: 0, share: 0, count: 0 }]));
+  state.expenses.forEach((item) => {
+    const method = methods.includes(item.payment) ? item.payment : "Other";
+    result[method].paid += item.amount;
+    result[method].share += myShareOf(item);
+    result[method].count += 1;
+  });
+  return result;
+}
 function effectivePeople() { return selectedPeople.size ? selectedPeople.size + 1 : people; }
 function renderPeopleChips() {
   const names = state.people || [];
@@ -282,6 +297,25 @@ function render() {
   els.recentList.innerHTML = sorted.slice(0, 4).map((item) => expenseCard(item, false)).join("");
   els.recentEmpty.classList.toggle("hidden", sorted.length > 0);
 
+  const pay = paymentTotals();
+  const paidOut = Object.values(pay).reduce((sum, v) => sum + v.paid, 0);
+  const setPay = (amountEl, metaEl, method) => {
+    amountEl.textContent = money(pay[method].paid);
+    metaEl.textContent = `${pay[method].count} entr${pay[method].count === 1 ? "y" : "ies"} · my share ${money(pay[method].share)}`;
+  };
+  setPay(els.payCash, els.payCashMeta, "Cash");
+  setPay(els.payUpi, els.payUpiMeta, "UPI");
+  setPay(els.payCard, els.payCardMeta, "Card");
+  const otherPaid = pay.Wallet.paid + pay.Other.paid;
+  els.paymentOther.textContent = otherPaid ? `Wallet / Other: ${money(otherPaid)} paid out` : "";
+  els.paymentBreakdown.innerHTML = ["Cash", "UPI", "Card", "Wallet", "Other"]
+    .filter((method) => pay[method].count > 0)
+    .map((method) => `
+    <div class="breakdown-row"><div class="breakdown-label"><span>${paymentIcons[method]} ${method}</span><span>${money(pay[method].paid)} · ${paidOut ? Math.round(pay[method].paid / paidOut * 100) : 0}%</span></div>
+    <div class="bar"><span style="width:${paidOut ? pay[method].paid / paidOut * 100 : 0}%"></span></div>
+    <small class="muted">${pay[method].count} entr${pay[method].count === 1 ? "y" : "ies"} · my share ${money(pay[method].share)}</small></div>`).join("")
+    || `<p class="muted">Cash, UPI and card totals will appear after your first expense.</p>`;
+
   const byCategory = {};
   state.expenses.forEach((item) => { byCategory[item.category] = (byCategory[item.category] || 0) + myShareOf(item); });
   const categories = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
@@ -292,7 +326,9 @@ function render() {
 
   const query = els.search.value.trim().toLowerCase();
   const filter = els.filterCategory.value;
+  const payFilter = els.filterPayment.value;
   const visible = sorted.filter((item) => filter === "All" || item.category === filter)
+    .filter((item) => payFilter === "All" || item.payment === payFilter)
     .filter((item) => !query || `${item.title} ${item.category} ${item.payment} ${item.note} ${item.kind}`.toLowerCase().includes(query));
   els.empty.classList.toggle("hidden", visible.length > 0);
   els.list.innerHTML = visible.map((item) => expenseCard(item)).join("");
@@ -491,6 +527,10 @@ els.budgetForm.addEventListener("submit", (event) => {
 els.currency.addEventListener("change", () => { state.currency = els.currency.value; saveState(); render(); });
 els.search.addEventListener("input", render);
 els.filterCategory.addEventListener("change", render);
+els.filterPayment.addEventListener("change", render);
+document.querySelectorAll("[data-payment-filter]").forEach((el) => el.addEventListener("click", () => {
+  els.filterPayment.value = el.dataset.paymentFilter; render(); showPage("activity");
+}));
 els.exportCsv.addEventListener("click", () => {
   if (!state.expenses.length) { toast("Add an expense first"); return; }
   const rows = [["Date", "Title", "Type", "Category", "Payment", "Amount", "MyShare", "People", "Recovered", "Pending", "Currency", "Note"],

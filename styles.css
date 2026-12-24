@@ -141,3 +141,17 @@ input::placeholder{color:var(--muted);opacity:.75}
   .participant-chip{background:#451a03;color:#fcd34d}
   .participant-chip.paid{background:#052e16;color:#86efac}
 }
+
+.payment-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.payment-card{border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:left;background:#f7faf8;color:var(--text);min-width:0}
+.payment-card span{display:block;font-weight:850;font-size:.92rem}
+.payment-card strong{display:block;font-size:1.28rem;letter-spacing:-.02em;margin:6px 0 3px;overflow-wrap:anywhere}
+.payment-card small{color:var(--muted);font-size:.74rem;line-height:1.35;display:block}
+.payment-card.cash{background:#f0fdf4}.payment-card.upi{background:#eff6ff}.payment-card.card-pay{background:#fff7ed}
+.payment-note{margin:10px 0 0;font-size:.85rem}
+.tools{grid-template-columns:1fr 1fr}.tools input{grid-column:1/-1}
+@media (prefers-color-scheme:dark){
+  .payment-card{background:#0b1b17;color:#edf7f3}
+  .payment-card.cash{background:#052e16}.payment-card.upi{background:#172554}.payment-card.card-pay{background:#431407}
+  .payment-card small{color:#cbd5e1}
+}
